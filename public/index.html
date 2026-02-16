@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Go Todo Frontend</title>
+    <style>
+        body { font-family: Arial; max-width: 600px; margin: 40px auto; }
+        input, button { padding: 8px; margin: 5px; }
+        .todo { border: 1px solid #ddd; padding: 10px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h1>Go CRUD Todo App</h1>
+
+    <h3>Create Todo</h3>
+    <input type="text" id="todoText" placeholder="Enter todo text">
+    <button onclick="createTodo()">Add Todo</button>
+
+    <h3>Todos</h3>
+    <div id="todoList"></div>
+
+    <script>
+        const API = "http://localhost:8080";
+
+        async function fetchTodos() {
+            const res = await fetch(`${API}/todos`);
+            const todos = await res.json();
+
+            const list = document.getElementById("todoList");
+            list.innerHTML = "";
+
+            todos.forEach(todo => {
+                const div = document.createElement("div");
+                div.className = "todo";
+
+                div.innerHTML = `
+                    <b>${todo.text}</b> - ${todo.done ? "Done" : "Pending"}
+                    <br>
+                    <button onclick="toggleDone('${todo.id}', ${todo.done}, '${todo.text}')">Toggle</button>
+                    <button onclick="deleteTodo('${todo.id}')">Delete</button>
+                `;
+
+                list.appendChild(div);
+            });
+        }
+
+        async function createTodo() {
+            const text = document.getElementById("todoText").value;
+
+            await fetch(`${API}/todos`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    text: text,
+                    done: false
+                })
+            });
+
+            document.getElementById("todoText").value = "";
+            fetchTodos();
+        }
+
+        async function toggleDone(id, currentDone, currentText) {
+            await fetch(`${API}/todos/${id}`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    text: currentText,
+                    done: !currentDone
+                })
+            });
+
+            fetchTodos();
+        }
+
+        async function deleteTodo(id) {
+            await fetch(`${API}/todos/${id}`, {
+                method: "DELETE"
+            });
+
+            fetchTodos();
+        }
+
+        fetchTodos();
+    </script>
+</body>
+</html>
+
